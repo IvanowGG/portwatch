@@ -47,12 +47,12 @@ portwatch kill 8080       # free a port (asks first)
 `x86_64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`):
 
 ```bash
-curl -LO https://github.com/IvanowGG/portwatch/releases/download/v1.0.0/portwatch-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-tar xzf portwatch-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-sudo mv portwatch-v1.0.0-x86_64-unknown-linux-musl/portwatch /usr/local/bin/
+curl -LO https://github.com/IvanowGG/portwatch/releases/download/v1.1.0/portwatch-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+tar xzf portwatch-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+sudo mv portwatch-v1.1.0-x86_64-unknown-linux-musl/portwatch /usr/local/bin/
 ```
 
-On Windows, unzip `portwatch-v1.0.0-x86_64-pc-windows-msvc.zip` and add the folder to `PATH`.
+On Windows, unzip `portwatch-v1.1.0-x86_64-pc-windows-msvc.zip` and add the folder to `PATH`.
 
 **With cargo** (Rust 1.95+):
 
@@ -70,6 +70,7 @@ portwatch -p 3000-3999 -t          # TCP listeners on ports 3000-3999
 portwatch -n node --public         # node processes reachable from other machines
 portwatch --all -p 443             # every TCP state (connections too) on port 443
 portwatch --json | jq '.[].port'   # JSON for scripts
+portwatch -P                       # one line per process: nginx  pid 2622  TCP *:80, TCP [::]:80
 portwatch watch -i 1               # print opened/closed sockets as they happen
 portwatch watch --table            # live-refreshing table, new sockets marked with +
 portwatch watch --json             # JSON lines: {"time", "event": "opened"|"closed", ...}
@@ -115,6 +116,7 @@ portwatch kill 5353 --udp --yes --force
 | `--public` / `--local` | Not loopback / loopback only |
 | `-4, --ipv4` / `-6, --ipv6` | Address family |
 | `-a, --all` | Include TCP connections in every state (adds a STATE column) |
+| `-P, --by-process` | One line per process with all of its sockets |
 | `--json` | JSON output |
 | `--color <WHEN>` | `auto`, `always`, `never` |
 | `watch -i <SECS>` | Scan interval (default 2) |
