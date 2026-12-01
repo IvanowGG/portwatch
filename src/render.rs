@@ -196,16 +196,62 @@ pub fn print_events(out: &mut dyn Write, d: &Diff, time: &str) -> io::Result<()>
     Ok(())
 }
 
-/// Groups entries by process for `--by-process` style summaries.
-pub fn ports_by_pid(entries: &[Entry]) -> HashMap<u32, Vec<u16>> {
-    let mut map: HashMap<u32, Vec<u16>> = HashMap::new();
+/// Entries grouped by owning process, sorted by process name then PID.
+pub fn group_by_process(entries: &[Entry]) -> Vec<(u32, String, Vec<&Entry>)> {
+    let mut map: HashMap<u32, (String, Vec<&Entry>)> = HashMap::new();
     for e in entries {
-        let v = map.entry(e.pid).or_default();
-        if !v.contains(&e.port) {
-            v.push(e.port);
-        }
+        map.entry(e.pid)
+            .or_insert_with(|| (e.process.clone(), Vec::new()))
+            .1
+            .push(e);
     }
-    map
+    let mut groups: Vec<(u32, String, Vec<&Entry>)> = map
+        .into_iter()
+        .map(|(pid, (name, list))| (pid, name, list))
+        .collect();
+    groups.sort_by(|a, b| {
+        a.1.to_lowercase()
+            .cmp(&b.1.to_lowercase())
+            .then(a.0.cmp(&b.0))
+    });
+    groups
+}
+
+/// One line per process: name, PID and every socket it owns.
+pub fn print_by_process(out: &mut dyn Write, entries: &[Entry]) -> io::Result<()> {
+    let groups = group_by_process(entries);
+    let name_w = groups
+        .iter()
+        .map(|g| g.1.chars().count())
+        .max()
+        .unwrap_or(0)
+        .min(32);
+    let pid_w = groups
+        .iter()
+        .map(|g| g.0.to_string().len())
+        .max()
+        .unwrap_or(0);
+    for (pid, name, list) in &groups {
+        let sockets: Vec<String> = list
+            .iter()
+            .map(|e| {
+                format!(
+                    "{} {}:{}",
+                    proto(e.proto),
+                    address(e),
+                    e.port.to_string().bold()
+                )
+            })
+            .collect();
+        writeln!(
+            out,
+            "  {}  {}  {}",
+            pad(name, name_w).white().bold(),
+            format!("pid {pid:>pid_w$}").dimmed(),
+            sockets.join(&", ".dimmed().to_string())
+        )?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -273,12 +319,26 @@ mod tests {
     }
 
     #[test]
-    fn groups_ports_by_pid() {
+    fn groups_by_process() {
+        colored::control::set_override(false);
         let v = vec![
             entry(Proto::Tcp, "0.0.0.0", 80, 1, "nginx"),
             entry(Proto::Tcp, "::", 80, 1, "nginx"),
-            entry(Proto::Tcp, "0.0.0.0", 443, 1, "nginx"),
+            entry(Proto::Udp, "127.0.0.1", 53, 20, "dnsmasq"),
         ];
-        assert_eq!(ports_by_pid(&v)[&1], vec![80, 443]);
+        let groups = group_by_process(&v);
+        assert_eq!(groups[0].1, "dnsmasq");
+        assert_eq!(groups[1].2.len(), 2);
+        let mut out = Vec::new();
+        print_by_process(&mut out, &v).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        assert!(
+            text.contains("  dnsmasq  pid 20  UDP 127.0.0.1:53"),
+            "{text}"
+        );
+        assert!(
+            text.contains("  nginx    pid  1  TCP *:80, TCP [::]:80"),
+            "{text}"
+        );
     }
 }

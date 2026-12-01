@@ -19,6 +19,7 @@ Examples:
   portwatch -n node --public         node processes reachable from other machines
   portwatch --all -p 443             every TCP state (connections too) on port 443
   portwatch --json | jq '.[].port'   JSON for scripts
+  portwatch -P                       one line per process with all its ports
   portwatch watch -i 1               print opened/closed sockets as they happen
   portwatch watch --table            live-refreshing table
   portwatch check 8080 && npm start  exit 1 if the port is taken
@@ -109,6 +110,9 @@ pub struct ListArgs {
     /// Print JSON instead of a table
     #[arg(long)]
     pub json: bool,
+    /// One line per process with all of its sockets
+    #[arg(short = 'P', long, conflicts_with = "json")]
+    pub by_process: bool,
 }
 
 #[derive(Debug, Subcommand)]
@@ -252,6 +256,9 @@ fn list(out: &mut dyn Write, args: &ListArgs) -> Result<i32> {
         writeln!(out, "{}", serde_json::to_string_pretty(&entries)?)?;
     } else if entries.is_empty() {
         writeln!(out, "{}", "No matching sockets.".dimmed())?;
+    } else if args.by_process {
+        render::print_by_process(out, &entries)?;
+        render::print_summary(out, &entries)?;
     } else {
         render::print_table(out, &entries, args.all, &HashSet::new())?;
         render::print_summary(out, &entries)?;
