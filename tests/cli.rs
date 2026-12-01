@@ -210,3 +210,23 @@ fn kill_asks_and_stops_the_owner() {
         .success()
         .stdout(predicate::str::contains("nothing is listening"));
 }
+
+#[test]
+fn by_process_view_lists_our_sockets() {
+    let tcp = TcpListener::bind("127.0.0.1:0").unwrap();
+    let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let (tp, up) = (
+        tcp.local_addr().unwrap().port(),
+        udp.local_addr().unwrap().port(),
+    );
+    portwatch()
+        .args(["-P", "--pid", &std::process::id().to_string()])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(format!(
+            "pid {}",
+            std::process::id()
+        )))
+        .stdout(predicate::str::contains(format!("TCP 127.0.0.1:{tp}")))
+        .stdout(predicate::str::contains(format!("UDP 127.0.0.1:{up}")));
+}
