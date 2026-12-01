@@ -1,0 +1,33 @@
+[package]
+name = "portwatch"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "List listening TCP/UDP ports with their owning process, watch changes live and free a port safely"
+license = "MIT"
+authors = ["Ivailo Ivanov"]
+repository = "https://github.com/IvanowGG/portwatch"
+readme = "README.md"
+keywords = ["ports", "netstat", "lsof", "network", "cli"]
+categories = ["command-line-utilities", "network-programming"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[dependencies]
+anyhow = "1.0.105"
+chrono = "0.4.45"
+clap = { version = "4.6.10", features = ["derive", "wrap_help"] }
+colored = "3.1.1"
+crossterm = "0.29.0"
+listeners = "0.6.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sysinfo = "0.40.5"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+assert_cmd = "2.2.2"
+predicates = "3.1.4"
